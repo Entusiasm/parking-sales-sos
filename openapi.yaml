@@ -1,0 +1,1615 @@
+openapi: 3.0.2
+info:
+  title: Mall Underground Parking API
+  description: 'REST-сервис платной подземной парковки торгового центра: въезд и автоматический
+    выбор места, почасовой тариф с бесплатным периодом и суточным максимумом, оплата,
+    выезд, учёт свободных мест и отчёты.'
+  version: 1.0.0
+servers:
+- url: http://localhost:8000
+  description: Локальный сервер
+paths:
+  /levels:
+    post:
+      tags:
+      - levels
+      summary: 'Создание: Уровень паркинга'
+      operationId: create_levels
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LevelDTO'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Level'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - levels
+      summary: 'Получение списка: Уровень паркинга'
+      operationId: get_all_levels
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          description: Кол-во записей
+          default: 25
+          title: Limit
+        description: Кол-во записей
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Сколько записей пропустить
+          default: 0
+          title: Offset
+        description: Сколько записей пропустить
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Поле сортировки
+          default: id
+          title: Order By
+        description: Поле сортировки
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(asc|desc)$
+          default: asc
+          title: Sort
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Level'
+                title: Response Get All Levels
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /levels/{id}:
+    get:
+      tags:
+      - levels
+      summary: 'Получение по id: Уровень паркинга'
+      operationId: get_levels_by_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Level'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - levels
+      summary: 'Обновление по id: Уровень паркинга'
+      operationId: update_levels
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LevelDTO'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Level'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - levels
+      summary: 'Удаление по id: Уровень паркинга'
+      operationId: delete_levels
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Level'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /spots/availability:
+    get:
+      tags:
+      - spots
+      summary: 'Количество свободных мест: всего, по уровням и по типам'
+      operationId: get_availability
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Availability'
+  /spots/search/free:
+    get:
+      tags:
+      - spots
+      summary: Поиск свободных мест по типу и уровню
+      operationId: search_free_spots
+      parameters:
+      - name: spot_type
+        in: query
+        required: false
+        schema:
+          title: Spot Type
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/SpotType'
+      - name: level_id
+        in: query
+        required: false
+        schema:
+          title: Level Id
+          nullable: true
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Spot'
+                title: Response Search Free Spots
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /spots:
+    post:
+      tags:
+      - spots
+      summary: 'Создание: Парковочное место'
+      operationId: create_spots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpotDTO'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Spot'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - spots
+      summary: 'Получение списка: Парковочное место'
+      operationId: get_all_spots
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          description: Кол-во записей
+          default: 25
+          title: Limit
+        description: Кол-во записей
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Сколько записей пропустить
+          default: 0
+          title: Offset
+        description: Сколько записей пропустить
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Поле сортировки
+          default: id
+          title: Order By
+        description: Поле сортировки
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(asc|desc)$
+          default: asc
+          title: Sort
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Spot'
+                title: Response Get All Spots
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /spots/{id}:
+    get:
+      tags:
+      - spots
+      summary: 'Получение по id: Парковочное место'
+      operationId: get_spots_by_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Spot'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - spots
+      summary: 'Обновление по id: Парковочное место'
+      operationId: update_spots
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpotDTO'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Spot'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - spots
+      summary: 'Удаление по id: Парковочное место'
+      operationId: delete_spots
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Spot'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tariffs:
+    post:
+      tags:
+      - tariffs
+      summary: 'Создание: Тариф'
+      operationId: create_tariffs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TariffDTO'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tariff'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - tariffs
+      summary: 'Получение списка: Тариф'
+      operationId: get_all_tariffs
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          description: Кол-во записей
+          default: 25
+          title: Limit
+        description: Кол-во записей
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Сколько записей пропустить
+          default: 0
+          title: Offset
+        description: Сколько записей пропустить
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Поле сортировки
+          default: id
+          title: Order By
+        description: Поле сортировки
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(asc|desc)$
+          default: asc
+          title: Sort
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tariff'
+                title: Response Get All Tariffs
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tariffs/{id}:
+    get:
+      tags:
+      - tariffs
+      summary: 'Получение по id: Тариф'
+      operationId: get_tariffs_by_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tariff'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - tariffs
+      summary: 'Обновление по id: Тариф'
+      operationId: update_tariffs
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TariffDTO'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tariff'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - tariffs
+      summary: 'Удаление по id: Тариф'
+      operationId: delete_tariffs
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tariff'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions:
+    post:
+      tags:
+      - sessions
+      summary: 'Въезд: создание сессии и автоматический выбор свободного места'
+      operationId: enter_parking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryDTO'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkingSession'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - sessions
+      summary: Список сессий
+      operationId: get_all_sessions
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          type: string
+          default: entry_time
+          title: Order By
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(asc|desc)$
+          default: desc
+          title: Sort
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ParkingSession'
+                title: Response Get All Sessions
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions/{id}:
+    get:
+      tags:
+      - sessions
+      summary: Сессия по id
+      operationId: get_session_by_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkingSession'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - sessions
+      summary: Исправление госномера
+      operationId: update_session
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionEditDTO'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkingSession'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - sessions
+      summary: Удаление сессии (только без платежей)
+      operationId: delete_session
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkingSession'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions/{id}/price:
+    get:
+      tags:
+      - sessions
+      summary: Расчёт стоимости стоянки на текущий момент
+      operationId: get_session_price
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceInfo'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions/{id}/pay:
+    post:
+      tags:
+      - sessions
+      summary: Оплата задолженности по сессии
+      operationId: pay_session
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayDTO'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /sessions/{id}/exit:
+    post:
+      tags:
+      - sessions
+      summary: 'Выезд: закрытие сессии и освобождение места'
+      operationId: exit_parking
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkingSession'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '402':
+          description: Требуется оплата
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /payments:
+    get:
+      tags:
+      - payments
+      summary: Список платежей
+      operationId: get_all_payments
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          type: string
+          default: paid_at
+          title: Order By
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(asc|desc)$
+          default: desc
+          title: Sort
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payment'
+                title: Response Get All Payments
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /payments/{id}:
+    get:
+      tags:
+      - payments
+      summary: Платёж по id
+      operationId: get_payment_by_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '409':
+          description: Конфликт данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDTO'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reports/revenue:
+    get:
+      tags:
+      - reports
+      summary: Отчёт о работе парковки за период (DOCX)
+      operationId: get_revenue_report
+      parameters:
+      - name: date_from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          title: Date From
+      - name: date_to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+          title: Date To
+      responses:
+        '200':
+          description: Файл отчёта
+          content:
+            application/json:
+              schema: {}
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Availability:
+      properties:
+        total:
+          type: integer
+          title: Total
+        free:
+          type: integer
+          title: Free
+        occupied:
+          type: integer
+          title: Occupied
+        out_of_service:
+          type: integer
+          title: Out Of Service
+        by_level:
+          items:
+            $ref: '#/components/schemas/LevelAvailability'
+          type: array
+          title: By Level
+        free_by_type:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Free By Type
+      type: object
+      required:
+      - total
+      - free
+      - occupied
+      - out_of_service
+      - by_level
+      - free_by_type
+      title: Availability
+    EntryDTO:
+      properties:
+        plate_number:
+          type: string
+          title: Plate Number
+          example: А123ВС152
+        spot_type:
+          default: standard
+          allOf:
+          - $ref: '#/components/schemas/SpotType'
+      type: object
+      required:
+      - plate_number
+      title: EntryDTO
+      description: 'Въезд: клиент указывает госномер и желаемый тип места.'
+    ErrorDTO:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: ErrorDTO
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Level:
+      properties:
+        id:
+          type: string
+          title: Id
+        number:
+          type: integer
+          title: Number
+          description: 'Номер уровня: -1, -2, -3 ...'
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - id
+      - number
+      - name
+      title: Level
+    LevelAvailability:
+      properties:
+        level_id:
+          type: string
+          title: Level Id
+        level_number:
+          type: integer
+          title: Level Number
+        total:
+          type: integer
+          title: Total
+        free:
+          type: integer
+          title: Free
+        occupied:
+          type: integer
+          title: Occupied
+        out_of_service:
+          type: integer
+          title: Out Of Service
+      type: object
+      required:
+      - level_id
+      - level_number
+      - total
+      - free
+      - occupied
+      - out_of_service
+      title: LevelAvailability
+    LevelDTO:
+      properties:
+        number:
+          type: integer
+          maximum: -1.0
+          minimum: -10.0
+          title: Number
+          description: Номер подземного уровня (отрицательное число)
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - number
+      - name
+      title: LevelDTO
+    ParkingSession:
+      properties:
+        id:
+          type: string
+          title: Id
+        spot_id:
+          type: string
+          title: Spot Id
+        tariff_id:
+          type: string
+          title: Tariff Id
+        plate_number:
+          type: string
+          title: Plate Number
+        entry_time:
+          type: string
+          format: date-time
+          title: Entry Time
+        exit_time:
+          title: Exit Time
+          nullable: true
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+      type: object
+      required:
+      - id
+      - spot_id
+      - tariff_id
+      - plate_number
+      - entry_time
+      - exit_time
+      - status
+      title: ParkingSession
+    PayDTO:
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+      type: object
+      required:
+      - method
+      title: PayDTO
+    Payment:
+      properties:
+        id:
+          type: string
+          title: Id
+        session_id:
+          type: string
+          title: Session Id
+        amount:
+          type: integer
+          title: Amount
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        paid_at:
+          type: string
+          format: date-time
+          title: Paid At
+      type: object
+      required:
+      - id
+      - session_id
+      - amount
+      - method
+      - paid_at
+      title: Payment
+    PaymentMethod:
+      type: string
+      enum:
+      - cash
+      - card
+      - qr
+      title: PaymentMethod
+    PriceInfo:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        entry_time:
+          type: string
+          format: date-time
+          title: Entry Time
+        calculated_at:
+          type: string
+          format: date-time
+          title: Calculated At
+        duration_minutes:
+          type: integer
+          title: Duration Minutes
+        free_minutes:
+          type: integer
+          title: Free Minutes
+        chargeable_hours:
+          type: integer
+          title: Chargeable Hours
+          description: Начатых оплачиваемых часов
+        total:
+          type: integer
+          title: Total
+          description: Полная стоимость стоянки, руб.
+        paid:
+          type: integer
+          title: Paid
+          description: Уже оплачено, руб.
+        due:
+          type: integer
+          title: Due
+          description: К оплате, руб.
+      type: object
+      required:
+      - session_id
+      - entry_time
+      - calculated_at
+      - duration_minutes
+      - free_minutes
+      - chargeable_hours
+      - total
+      - paid
+      - due
+      title: PriceInfo
+    SessionEditDTO:
+      properties:
+        plate_number:
+          type: string
+          title: Plate Number
+      type: object
+      required:
+      - plate_number
+      title: SessionEditDTO
+      description: Исправление госномера (ошибка оператора).
+    SessionStatus:
+      type: string
+      enum:
+      - active
+      - closed
+      title: SessionStatus
+    Spot:
+      properties:
+        id:
+          type: string
+          title: Id
+        level_id:
+          type: string
+          title: Level Id
+        number:
+          type: string
+          title: Number
+        spot_type:
+          $ref: '#/components/schemas/SpotType'
+        status:
+          $ref: '#/components/schemas/SpotStatus'
+      type: object
+      required:
+      - id
+      - level_id
+      - number
+      - spot_type
+      - status
+      title: Spot
+    SpotDTO:
+      properties:
+        level_id:
+          type: string
+          title: Level Id
+        number:
+          type: string
+          maxLength: 10
+          minLength: 1
+          title: Number
+          example: B1-014
+        spot_type:
+          default: standard
+          allOf:
+          - $ref: '#/components/schemas/SpotType'
+        status:
+          default: available
+          allOf:
+          - $ref: '#/components/schemas/SpotStatus'
+      type: object
+      required:
+      - level_id
+      - number
+      title: SpotDTO
+    SpotStatus:
+      type: string
+      enum:
+      - available
+      - occupied
+      - out_of_service
+      title: SpotStatus
+    SpotType:
+      type: string
+      enum:
+      - standard
+      - large
+      - electric
+      - disabled
+      title: SpotType
+    Tariff:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        free_minutes:
+          type: integer
+          title: Free Minutes
+          description: Бесплатный период, мин
+        hourly_rate:
+          type: integer
+          title: Hourly Rate
+          description: Цена за каждый начатый час после бесплатного периода, руб.
+        daily_max:
+          type: integer
+          title: Daily Max
+          description: Максимальная плата за 24 часа, руб.
+        is_active:
+          type: boolean
+          title: Is Active
+      type: object
+      required:
+      - id
+      - name
+      - free_minutes
+      - hourly_rate
+      - daily_max
+      - is_active
+      title: Tariff
+    TariffDTO:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+        free_minutes:
+          type: integer
+          maximum: 1440.0
+          minimum: 0.0
+          title: Free Minutes
+          default: 120
+        hourly_rate:
+          type: integer
+          maximum: 100000.0
+          minimum: 0.0
+          title: Hourly Rate
+          example: 100
+        daily_max:
+          type: integer
+          maximum: 1000000.0
+          minimum: 0.0
+          title: Daily Max
+          example: 800
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+      type: object
+      required:
+      - name
+      - hourly_rate
+      - daily_max
+      title: TariffDTO
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
